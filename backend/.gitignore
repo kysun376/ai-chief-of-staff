@@ -1,0 +1,27 @@
+# Environment — NEVER commit this
+.env
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# ChromaDB vector store
+chroma_store/
+
+# Uploaded files and audio
+uploads/
+audio/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Alembic (keep the scripts, not the generated artifacts)
+alembic.ini

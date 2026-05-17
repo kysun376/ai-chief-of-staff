@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(for d in comms briefing market_scan goal_setting memory action_items; do *)",
+      "Bash(npm install *)",
+      "Bash(npx tailwindcss *)",
+      "Bash(pip install *)",
+      "PowerShell(& \"C:\\\\Users\\\\soham\\\\AppData\\\\Local\\\\Microsoft\\\\WindowsApps\\\\python3.exe\" --version)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\soham\" -Directory -ErrorAction SilentlyContinue | Select-Object Name | Where-Object { $_.Name -match \"conda|python|pyenv|uv\" })",
+      "Bash(ls '/mnt/c/Soham_Local/GSB/Spring 2026/CS153/AI Chief of Staff/frontend/src/')",
+      "Bash(dir \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\\\\frontend\\\\src\")",
+      "Bash(dir \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\\\\frontend\\\\src\\\\pages\")",
+      "Bash(dir \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\\\\frontend\\\\src\\\\store\")",
+      "Bash(dir \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\\\\frontend\\\\src\\\\api\")",
+      "Bash(dir \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\\\\frontend\\\\src\\\\components\")",
+      "Bash(python -c \"import secrets; print\\(secrets.token_hex\\(32\\)\\)\")",
+      "Bash(python -c \"from app.main import app; print\\('OK'\\)\")",
+      "Bash(python -m venv venv)",
+      "Bash(venv\\\\Scripts\\\\pip install *)",
+      "Bash(\"venv/Scripts/pip.exe\" install *)",
+      "Bash(findstr /i \"Successfully installed ERROR Cannot\")",
+      "Bash(\"venv/Scripts/python.exe\" -c \"from app.main import app; print\\('✓ Backend imports OK'\\)\")",
+      "Bash(\"venv/Scripts/python.exe\" -c \"from app.main import app; print\\('Backend imports OK'\\)\")",
+      "Bash(\"venv/Scripts/uvicorn.exe\" app.main:app --port 8000)",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(cmd /c \"cd \\\\\"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\\\\\" && git status 2>&1 && echo GIT_OK || echo NO_GIT\")",
+      "Bash(git -C \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\" status)",
+      "Bash(git -C \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\" config user.email \"sohams10@stanford.edu\")",
+      "Bash(git -C \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\" config user.name \"Soham Saha\")",
+      "Bash(git -C \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\" add .)",
+      "Bash(git -C \"C:\\\\Soham_Local\\\\GSB\\\\Spring 2026\\\\CS153\\\\AI Chief of Staff\" status --short)"
+    ]
+  }
+}
