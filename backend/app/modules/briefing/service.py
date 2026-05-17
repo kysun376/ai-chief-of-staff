@@ -15,10 +15,10 @@ def _finish_run(db, run, status="success", error=None):
     db.commit()
 
 
-def run_briefing(db: Session, user: User, run_type: str = "on_demand") -> dict:
+def run_briefing(db: Session, user: User, run_type: str = "on_demand", target_date: date | None = None) -> dict:
     run = _start_run(db, user, run_type)
     try:
-        results = _process_meetings(db, user)
+        results = _process_meetings(db, user, target_date=target_date)
         _finish_run(db, run)
         return {"run_id": run.id, "status": "success", "meetings_processed": len(results), "results": results}
     except Exception as e:
@@ -26,34 +26,79 @@ def run_briefing(db: Session, user: User, run_type: str = "on_demand") -> dict:
         raise
 
 
-def _process_meetings(db: Session, user: User) -> list[dict]:
-    from app.integrations.google.calendar import fetch_todays_events
+def _process_meetings(db: Session, user: User, target_date: date | None = None) -> list[dict]:
+    from app.db.models import UserPreference
     from app.integrations.exa import generate_dossier
     from app.integrations.llm import generate_meeting_brief
     from app.modules.memory.vector_store import query_collection
 
-    events = fetch_todays_events(user)
+    run_date = target_date or date.today()
+
+    ics_pref = db.query(UserPreference).filter_by(user_id=user.id, pref_key="calendar_ics_url").first()
+    if ics_pref and ics_pref.pref_value:
+        from app.integrations.ics_calendar import fetch_todays_events_from_ics
+        events = fetch_todays_events_from_ics(ics_pref.pref_value, target_date=run_date)
+        print(f"[briefing] ICS fetch for {run_date}: {len(events)} events found")
+        for e in events:
+            print(f"  - {e.get('summary')} at {e.get('start_dt')}")
+    else:
+        from app.integrations.google.calendar import fetch_todays_events
+        events = fetch_todays_events(user)
     results = []
-    today = date.today()
+    today = run_date
+
+    # Remove any stale meetings for this date that are no longer in the ICS
+    current_ids = {e["id"] for e in events}
+    stale = db.query(Meeting).filter(
+        Meeting.user_id == user.id,
+        Meeting.run_date == today,
+        ~Meeting.gcal_event_id.in_(current_ids),
+    ).all()
+    for s in stale:
+        db.delete(s)
+    if stale:
+        db.commit()
+        print(f"[briefing] Removed {len(stale)} stale meeting(s) for {today}")
+
+    import time
 
     for event in events:
         attendees = event.get("attendees", [])
-        external = [a for a in attendees if not a["email"].endswith(user.email.split("@")[1])]
+        has_attendees = len(attendees) >= 2
+
+        existing = db.query(Meeting).filter_by(gcal_event_id=event["id"], run_date=today).first()
+
+        # Already saved and briefed — skip
+        if existing and existing.pre_brief:
+            results.append({"event_id": event["id"], "title": event.get("summary"), "brief": existing.pre_brief})
+            continue
 
         dossier = []
-        for person in external[:3]:  # limit to 3 to save API calls
-            d = generate_dossier(person.get("displayName", ""), person["email"].split("@")[1])
-            dossier.append({**d, "email": person["email"]})
-
         last_spoke = []
-        for a in attendees[:3]:
-            docs = query_collection("meeting_transcripts", a.get("displayName", ""), user.id, n_results=3)
-            if docs:
-                last_spoke.append({"person": a.get("displayName"), "notes": docs[0][:500]})
+        email_history = []
 
-        brief = generate_meeting_brief(user.id, event, dossier, last_spoke)
+        if has_attendees:
+            external = [a for a in attendees if not a["email"].endswith(user.email.split("@")[1])]
 
-        existing = db.query(Meeting).filter_by(gcal_event_id=event["id"]).first()
+            for person in external[:3]:
+                d = generate_dossier(person.get("displayName", ""), person["email"].split("@")[1])
+                dossier.append({**d, "email": person["email"]})
+
+            for a in attendees[:3]:
+                docs = query_collection("meeting_transcripts", a.get("displayName", ""), user.id, n_results=3)
+                if docs:
+                    last_spoke.append({"person": a.get("displayName"), "notes": docs[0][:500]})
+
+            for a in attendees[:3]:
+                name = a.get("displayName", a.get("email", ""))
+                email_addr = a.get("email", "")
+                docs = query_collection("email_history", f"{name} {email_addr}", user.id, n_results=2)
+                if docs:
+                    email_history.append({"person": name, "snippet": docs[0][:200]})
+
+        time.sleep(20)  # rate limit = 5/min on free tier
+        brief = generate_meeting_brief(user.id, event, dossier, last_spoke, email_history)
+
         if existing:
             existing.pre_brief = brief
             existing.dossier = dossier
@@ -73,7 +118,6 @@ def _process_meetings(db: Session, user: User) -> list[dict]:
             )
             db.add(meeting)
 
-            # Auto-create action items from last_spoke
             for ls in last_spoke:
                 if ls.get("notes"):
                     db.add(ActionItem(
@@ -84,15 +128,25 @@ def _process_meetings(db: Session, user: User) -> list[dict]:
                         source_module="briefing",
                     ))
 
+        try:
+            db.commit()
+        except Exception:
+            db.rollback()
+            # Another concurrent run already inserted this meeting — just update it
+            existing = db.query(Meeting).filter_by(gcal_event_id=event["id"], run_date=today).first()
+            if existing:
+                existing.pre_brief = brief
+                existing.dossier = dossier
+                existing.last_spoke = last_spoke
+                db.commit()
         results.append({"event_id": event["id"], "title": event.get("summary"), "brief": brief})
 
-    db.commit()
     return results
 
 
-def get_latest_results(db: Session, user: User) -> list[Meeting]:
-    today = date.today()
-    return db.query(Meeting).filter_by(user_id=user.id, run_date=today).order_by(Meeting.start_time).all()
+def get_latest_results(db: Session, user: User, target_date: date | None = None) -> list[Meeting]:
+    run_date = target_date or date.today()
+    return db.query(Meeting).filter_by(user_id=user.id, run_date=run_date).order_by(Meeting.start_time).all()
 
 
 def get_last_run(db: Session, user: User) -> ModuleRun | None:

@@ -49,9 +49,11 @@ export const commsApi = {
 };
 
 export const briefingApi = {
-  run: () => api.post("/modules/briefing/run"),
-  results: () => api.get("/modules/briefing/results"),
+  run: (date?: string) => api.post(`/modules/briefing/run${date ? `?date=${date}` : ""}`),
+  results: (date?: string) => api.get(`/modules/briefing/results${date ? `?date=${date}` : ""}`),
   status: () => api.get("/modules/briefing/status"),
+  research: (meetingId: string, hints = "") => api.post(`/modules/briefing/meetings/${meetingId}/research`, { hints }),
+  deleteMeeting: (meetingId: string) => api.delete(`/modules/briefing/meetings/${meetingId}`),
 };
 
 export const marketScanApi = {

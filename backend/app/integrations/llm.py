@@ -91,31 +91,152 @@ def generate_draft_reply(user_id: str, email: dict, similar_sent: list[str]) -> 
     return resp.content[0].text.strip()
 
 
-def generate_meeting_brief(user_id: str, event: dict, dossier: list[dict], last_spoke: list[dict]) -> str:
+_SEARCH_TOOL = {
+    "name": "search_web",
+    "description": (
+        "Search the web for recent news, background, or context about a person, company, or topic. "
+        "Use this to research attendees, their companies, industry news, or agenda topics. "
+        "Make at most 1 search — choose the single most useful query."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "Specific search query. Include names, company names, or topics.",
+            }
+        },
+        "required": ["query"],
+    },
+}
+
+
+def _run_search_tool(query: str) -> str:
+    from app.integrations.exa import search_news
+    results = search_news(query, num_results=4)
+    if not results:
+        return "No results found."
+    return "\n\n".join(f"**{r['title']}**\n{r['text'][:400]}" for r in results)
+
+
+def generate_meeting_brief(
+    user_id: str,
+    event: dict,
+    dossier: list[dict],
+    last_spoke: list[dict],
+    email_history: list[dict] | None = None,
+    use_search: bool = False,
+    hints: str = "",
+) -> str:
     pom = _pom_block(user_id, "meeting preparation priorities stakeholders")
+
     attendee_names = ", ".join(a.get("displayName", a.get("email", "")) for a in event.get("attendees", []))
-    dossier_text = "\n".join(
-        f"- {d['name']}: {', '.join(n['title'] for n in d.get('recent_news', [])[:2])}"
-        for d in dossier
-    ) or "No external dossier data."
+    duration = event.get("duration_minutes", 0)
+    description = (event.get("description") or "").strip()
+    location = (event.get("location") or "").strip()
+
     last_spoke_text = "\n".join(
-        f"- {ls['person']}: {ls['notes'][:200]}"
-        for ls in last_spoke
-    ) or "No prior meeting notes found."
+        f"- {ls['person']}: {ls['notes'][:300]}" for ls in last_spoke
+    ) or "No prior meeting notes."
+
+    email_text = ""
+    if email_history:
+        snippets = "\n".join(f"- {e['person']}: {e['snippet'][:200]}" for e in email_history[:5])
+        email_text = f"\n\nRecent emails with attendees:\n{snippets}"
 
     system = [
         *pom,
-        {"type": "text", "text": "You are a world-class chief of staff writing a pre-meeting brief. Be direct and concise. Focus on what matters for THIS meeting."},
+        {
+            "type": "text",
+            "text": (
+                "You are a world-class chief of staff preparing a pre-meeting brief. "
+                "You have a search tool — use it silently to research attendees, companies, and agenda topics. "
+                "Do NOT narrate your search process or output any text before the final brief. "
+                "Your entire response must be ONLY the formatted brief in markdown, nothing else."
+            ),
+        },
     ]
+
     prompt = (
         f"Meeting: {event.get('summary')}\n"
-        f"Attendees: {attendee_names}\n\n"
-        f"Recent news about attendees:\n{dossier_text}\n\n"
-        f"Last time we spoke (action items from prior meetings):\n{last_spoke_text}\n\n"
-        "Write a 3-5 bullet pre-meeting brief."
+        f"Duration: {duration} min"
+        + (f" | Location: {location}" if location else "")
+        + "\n"
+        + (f"Agenda:\n{description}\n\n" if description else "\n")
+        + f"Attendees: {attendee_names}\n\n"
+        f"Prior meeting notes:\n{last_spoke_text}"
+        + email_text
+        + (f"\n\nAdditional research focus: {hints}\n" if hints else "")
+        + "\n\nSearch for context on the attendees, companies, and agenda topics, "
+        "then write the brief with these sections:\n"
+        "**Purpose** — what this meeting is about and what a good outcome looks like\n"
+        "**Key People** — who's in the room and what's relevant about each\n"
+        "**Talking Points** — 2-3 specific things to raise\n"
+        "**Questions to Ask** — 2-3 sharp questions based on your research\n\n"
+        "Keep it readable in under 60 seconds."
     )
-    resp = _get_client().messages.create(model=MODEL, max_tokens=400, system=system, messages=[{"role": "user", "content": prompt}])
-    return resp.content[0].text.strip()
+
+    if not use_search:
+        import time
+        for attempt in range(3):
+            try:
+                resp = _get_client().messages.create(
+                    model=MODEL,
+                    max_tokens=1000,
+                    system=system,
+                    messages=[{"role": "user", "content": prompt}],
+                )
+                return resp.content[0].text.strip()
+            except Exception as e:
+                if "rate_limit" in str(e).lower() and attempt < 2:
+                    time.sleep(30)
+                else:
+                    raise
+
+    # Agentic search mode — used when user clicks Research on a specific meeting
+    # Step 1: collect research via tool calls
+    client = _get_client()
+    messages = [{"role": "user", "content": prompt}]
+    collected_research = []
+    for _ in range(3):
+        resp = client.messages.create(
+            model=MODEL,
+            max_tokens=1500,
+            system=system,
+            tools=[_SEARCH_TOOL],
+            messages=messages,
+        )
+        if resp.stop_reason == "end_turn":
+            break
+        if resp.stop_reason == "tool_use":
+            messages.append({"role": "assistant", "content": resp.content})
+            tool_results = []
+            for block in resp.content:
+                if block.type == "tool_use":
+                    result = _run_search_tool(block.input.get("query", ""))
+                    collected_research.append(f"Search: {block.input.get('query')}\n{result}")
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": result,
+                    })
+            messages.append({"role": "user", "content": tool_results})
+        else:
+            break
+
+    # Step 2: write the brief in a clean call with no tools
+    research_text = "\n\n---\n\n".join(collected_research) if collected_research else "No search results found."
+    write_prompt = (
+        f"{prompt}\n\nResearch findings:\n{research_text}\n\n"
+        "Now write ONLY the pre-meeting brief. No preamble, no commentary."
+    )
+    write_resp = client.messages.create(
+        model=MODEL,
+        max_tokens=1000,
+        system=[*pom, {"type": "text", "text": "Output ONLY the formatted brief. No preamble."}],
+        messages=[{"role": "user", "content": write_prompt}],
+    )
+    return write_resp.content[0].text.strip()
 
 
 def summarize_signals(user_id: str, signals: list[dict]) -> str:

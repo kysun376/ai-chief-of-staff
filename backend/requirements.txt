@@ -18,6 +18,8 @@ sentence-transformers
 edge-tts
 exa-py
 feedparser
+icalendar
+recurring-ical-events
 pypdf2
 python-docx
 apscheduler

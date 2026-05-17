@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { api } from "../api/client";
 
+const ICS_HELP_URL = "https://calendar.google.com/calendar/r/settings";
+
 const MODULES = [
   { key: "comms", label: "Comms Management" },
   { key: "briefing", label: "Briefing Room" },
@@ -11,8 +13,11 @@ const MODULES = [
 export default function Settings() {
   const [schedules, setSchedules] = useState<Record<string, { hour: number; minute: number; enabled: boolean }>>({});
   const [saved, setSaved] = useState("");
+  const [icsUrl, setIcsUrl] = useState("");
+  const [icsSaved, setIcsSaved] = useState("");
 
   useEffect(() => {
+    api.get("/settings/calendar-ics").then((r) => setIcsUrl(r.data.ics_url || "")).catch(() => {});
     api.get("/settings/schedules").then((r) => setSchedules(r.data)).catch(() => {
       // Default state
       setSchedules({
@@ -23,6 +28,12 @@ export default function Settings() {
       });
     });
   }, []);
+
+  const saveIcsUrl = async () => {
+    await api.post("/settings/calendar-ics", { ics_url: icsUrl }).catch(() => {});
+    setIcsSaved("Saved!");
+    setTimeout(() => setIcsSaved(""), 2000);
+  };
 
   const saveSchedules = async () => {
     await api.post("/settings/schedules", schedules).catch(() => {});
@@ -39,6 +50,38 @@ export default function Settings() {
       <div className="mb-6">
         <h1 className="text-xl font-bold text-gray-900">Settings</h1>
         <p className="text-sm text-gray-500 mt-1">Configure when each module runs automatically.</p>
+      </div>
+
+      {/* Calendar ICS */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-5">
+        <h2 className="text-sm font-semibold text-gray-700 mb-1">Google Calendar (ICS)</h2>
+        <p className="text-xs text-gray-400 mb-3">
+          No OAuth needed.{" "}
+          <a href={ICS_HELP_URL} target="_blank" rel="noreferrer" className="underline hover:no-underline">
+            Open Google Calendar Settings
+          </a>
+          {" "}→ click your calendar name → scroll to{" "}
+          <strong>"Secret address in iCal format"</strong> → copy the URL and paste below.
+        </p>
+        <div className="flex gap-2">
+          <input
+            type="password"
+            placeholder="https://calendar.google.com/calendar/ical/..."
+            value={icsUrl}
+            onChange={(e) => setIcsUrl(e.target.value)}
+            className="flex-1 text-xs border border-gray-200 rounded-lg px-3 py-2 font-mono"
+          />
+          <button
+            onClick={saveIcsUrl}
+            className="px-4 py-2 text-xs bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors"
+          >
+            Save
+          </button>
+          {icsSaved && <span className="text-xs text-green-500 self-center">{icsSaved}</span>}
+        </div>
+        {icsUrl && (
+          <p className="text-xs text-green-600 mt-2">Calendar connected. Run the Briefing Room to generate today's briefs.</p>
+        )}
       </div>
 
       <div className="bg-white border border-gray-200 rounded-xl p-6">
