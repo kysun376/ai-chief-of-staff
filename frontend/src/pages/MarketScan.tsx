@@ -35,18 +35,20 @@ export default function MarketScan() {
     load();
   };
 
+  const inputClass = "bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors";
+
   return (
-    <div className="p-8">
+    <div className="p-8 bg-slate-950 min-h-screen">
       <ModuleCard title="Market Scan" icon="📡" lastRun={status.last_run_at} status={status.last_run_status} onRun={handleRun} running={running} />
 
       {/* Signal sources */}
-      <div className="mt-6 bg-white border border-gray-200 rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Signal Sources</h3>
-        <div className="flex gap-2 mb-3">
+      <div className="mt-6 bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-4">Signal Sources</h3>
+        <div className="flex gap-2 mb-4">
           <select
             value={newSource.platform}
             onChange={(e) => setNewSource((s) => ({ ...s, platform: e.target.value }))}
-            className="text-xs border border-gray-200 rounded-lg px-2 py-1.5"
+            className={`${inputClass} text-xs`}
           >
             <option value="twitter">Twitter/X</option>
             <option value="substack">Substack</option>
@@ -56,43 +58,59 @@ export default function MarketScan() {
             placeholder={newSource.platform === "twitter" ? "@handle" : newSource.platform === "substack" ? "publication-name" : "https://..."}
             value={newSource.handle}
             onChange={(e) => setNewSource((s) => ({ ...s, handle: e.target.value }))}
-            className="flex-1 text-xs border border-gray-200 rounded-lg px-2 py-1.5"
+            className={`${inputClass} flex-1 text-xs`}
           />
           <input
             placeholder="Display name"
             value={newSource.name}
             onChange={(e) => setNewSource((s) => ({ ...s, name: e.target.value }))}
-            className="w-32 text-xs border border-gray-200 rounded-lg px-2 py-1.5"
+            className={`${inputClass} w-32 text-xs`}
           />
-          <button onClick={addSource} className="px-3 py-1.5 text-xs bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors">Add</button>
+          <button
+            onClick={addSource}
+            className="px-3 py-2 text-xs bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition-colors font-medium"
+          >
+            Add
+          </button>
         </div>
-        <div className="space-y-1.5">
-          {sources.map((s) => (
-            <div key={s.id} className="flex items-center justify-between text-xs text-gray-600 px-2 py-1 bg-gray-50 rounded-lg">
-              <span><span className="text-gray-400 capitalize">{s.platform}</span> · {s.handle_or_url}</span>
-              <button onClick={() => removeSource(s.id)} className="text-gray-300 hover:text-red-400 transition-colors">✕</button>
-            </div>
-          ))}
-        </div>
+        {sources.length > 0 ? (
+          <div className="space-y-1.5">
+            {sources.map((s) => (
+              <div key={s.id} className="flex items-center justify-between text-xs px-3 py-2 bg-slate-800/50 border border-slate-800 rounded-lg">
+                <span>
+                  <span className="text-slate-500 capitalize">{s.platform}</span>
+                  <span className="text-slate-600 mx-1.5">·</span>
+                  <span className="text-slate-300">{s.handle_or_url}</span>
+                </span>
+                <button onClick={() => removeSource(s.id)} className="text-slate-600 hover:text-red-400 transition-colors">✕</button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-600 text-center py-2">No sources added yet.</p>
+        )}
       </div>
 
       {/* Today's report */}
       {report && (
-        <div className="mt-4 bg-white border border-gray-200 rounded-xl p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-gray-700">Today's Signal Report</h3>
+        <div className="mt-4 bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Today's Signal Report</h3>
             {report.audio_path && (
               <audio controls className="h-8">
                 <source src={`http://localhost:8000${report.audio_path}`} type="audio/mpeg" />
               </audio>
             )}
           </div>
-          <pre className="text-sm text-gray-700 whitespace-pre-wrap font-sans">{report.summary_text}</pre>
+          <div className="text-sm text-slate-300 whitespace-pre-wrap leading-relaxed">{report.summary_text}</div>
         </div>
       )}
 
       {!report && !running && (
-        <p className="text-sm text-gray-400 text-center py-12">No signal report yet. Add sources above and click "Run Now".</p>
+        <div className="text-center py-16">
+          <p className="text-slate-600 text-sm">No signal report yet.</p>
+          <p className="text-slate-700 text-xs mt-1">Add sources above and click "Run Now".</p>
+        </div>
       )}
     </div>
   );

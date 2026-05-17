@@ -102,7 +102,19 @@ def research_meeting(
         if docs:
             email_history.append({"person": name, "snippet": docs[0][:200]})
 
-    brief = generate_meeting_brief(current_user.id, event, dossier, last_spoke, email_history, use_search=True, hints=body.hints)
+    from app.db.models import ActionItem
+    open_loops = []
+    for a in (meeting.attendees or [])[:3]:
+        name = a.get("displayName", a.get("email", ""))
+        items = db.query(ActionItem).filter(
+            ActionItem.user_id == current_user.id,
+            ActionItem.status == "open",
+            ActionItem.title.ilike(f"%{name.split()[0]}%") if name else False,
+        ).limit(3).all()
+        for item in items:
+            open_loops.append({"person": name, "item": item.title, "notes": item.notes or ""})
+
+    brief = generate_meeting_brief(current_user.id, event, dossier, last_spoke, email_history, use_search=True, hints=body.hints, open_loops=open_loops)
     meeting.pre_brief = brief
     db.commit()
     return {"brief": brief}

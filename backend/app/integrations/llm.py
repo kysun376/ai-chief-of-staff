@@ -127,10 +127,13 @@ def generate_meeting_brief(
     email_history: list[dict] | None = None,
     use_search: bool = False,
     hints: str = "",
+    open_loops: list[dict] | None = None,
 ) -> str:
     pom = _pom_block(user_id, "meeting preparation priorities stakeholders")
 
-    attendee_names = ", ".join(a.get("displayName", a.get("email", "")) for a in event.get("attendees", []))
+    attendees = event.get("attendees", [])
+    organizer = event.get("organizer")
+    attendee_names = ", ".join(a.get("displayName", a.get("email", "")) for a in attendees)
     duration = event.get("duration_minutes", 0)
     description = (event.get("description") or "").strip()
     location = (event.get("location") or "").strip()
@@ -143,6 +146,11 @@ def generate_meeting_brief(
     if email_history:
         snippets = "\n".join(f"- {e['person']}: {e['snippet'][:200]}" for e in email_history[:5])
         email_text = f"\n\nRecent emails with attendees:\n{snippets}"
+
+    loops_text = ""
+    if open_loops:
+        items = "\n".join(f"- {l['person']}: {l['item']}" + (f" ({l['notes'][:100]})" if l['notes'] else "") for l in open_loops)
+        loops_text = f"\n\nOpen action items with attendees:\n{items}"
 
     system = [
         *pom,
@@ -157,21 +165,37 @@ def generate_meeting_brief(
         },
     ]
 
+    organizer_line = ""
+    if organizer:
+        org_name = organizer.get("displayName") or organizer.get("email", "")
+        organizer_line = f"Organizer: {org_name}\n"
+
+    large_group = len(attendees) > 6
+    key_people_instruction = (
+        "**Key People** — this is a large group meeting; focus on the organizer and any key decision-makers "
+        "rather than listing every attendee. Mention the organizer by name first.\n"
+        if large_group else
+        "**Key People** — who's in the room and what's relevant about each (include internal attendees)\n"
+    )
+
     prompt = (
         f"Meeting: {event.get('summary')}\n"
         f"Duration: {duration} min"
         + (f" | Location: {location}" if location else "")
         + "\n"
+        + organizer_line
         + (f"Agenda:\n{description}\n\n" if description else "\n")
-        + f"Attendees: {attendee_names}\n\n"
+        + f"Attendees ({len(attendees)}): {attendee_names}\n\n"
         f"Prior meeting notes:\n{last_spoke_text}"
         + email_text
+        + loops_text
         + (f"\n\nAdditional research focus: {hints}\n" if hints else "")
         + "\n\nSearch for context on the attendees, companies, and agenda topics, "
         "then write the brief with these sections:\n"
         "**Purpose** — what this meeting is about and what a good outcome looks like\n"
-        "**Key People** — who's in the room and what's relevant about each\n"
-        "**Talking Points** — 2-3 specific things to raise\n"
+        + key_people_instruction
+        + "**Agenda Suggestions** — 2-3 specific items to cover, ordered by priority given the context\n"
+        "**Open Loops** — any unresolved action items or commitments with these people (omit section if none)\n"
         "**Questions to Ask** — 2-3 sharp questions based on your research\n\n"
         "Keep it readable in under 60 seconds."
     )

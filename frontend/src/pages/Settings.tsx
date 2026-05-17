@@ -19,7 +19,6 @@ export default function Settings() {
   useEffect(() => {
     api.get("/settings/calendar-ics").then((r) => setIcsUrl(r.data.ics_url || "")).catch(() => {});
     api.get("/settings/schedules").then((r) => setSchedules(r.data)).catch(() => {
-      // Default state
       setSchedules({
         comms: { hour: 7, minute: 0, enabled: true },
         briefing: { hour: 7, minute: 0, enabled: true },
@@ -45,23 +44,25 @@ export default function Settings() {
     setSchedules((s) => ({ ...s, [key]: { ...s[key], [field]: value } }));
   };
 
+  const inputClass = "bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors disabled:opacity-40";
+
   return (
-    <div className="p-8 max-w-xl">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Settings</h1>
-        <p className="text-sm text-gray-500 mt-1">Configure when each module runs automatically.</p>
+    <div className="p-8 bg-slate-950 min-h-screen max-w-xl">
+      <div className="mb-8">
+        <h1 className="text-xl font-bold text-white">Settings</h1>
+        <p className="text-sm text-slate-500 mt-1">Configure when each module runs automatically.</p>
       </div>
 
       {/* Calendar ICS */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-5">
-        <h2 className="text-sm font-semibold text-gray-700 mb-1">Google Calendar (ICS)</h2>
-        <p className="text-xs text-gray-400 mb-3">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-5">
+        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1">Google Calendar (ICS)</h2>
+        <p className="text-xs text-slate-600 mt-2 mb-4 leading-relaxed">
           No OAuth needed.{" "}
-          <a href={ICS_HELP_URL} target="_blank" rel="noreferrer" className="underline hover:no-underline">
+          <a href={ICS_HELP_URL} target="_blank" rel="noreferrer" className="text-indigo-400 hover:text-indigo-300 underline transition-colors">
             Open Google Calendar Settings
           </a>
           {" "}→ click your calendar name → scroll to{" "}
-          <strong>"Secret address in iCal format"</strong> → copy the URL and paste below.
+          <strong className="text-slate-400">"Secret address in iCal format"</strong> → copy the URL and paste below.
         </p>
         <div className="flex gap-2">
           <input
@@ -69,36 +70,39 @@ export default function Settings() {
             placeholder="https://calendar.google.com/calendar/ical/..."
             value={icsUrl}
             onChange={(e) => setIcsUrl(e.target.value)}
-            className="flex-1 text-xs border border-gray-200 rounded-lg px-3 py-2 font-mono"
+            className={`${inputClass} flex-1 text-xs font-mono placeholder-slate-600`}
           />
           <button
             onClick={saveIcsUrl}
-            className="px-4 py-2 text-xs bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors"
+            className="px-4 py-2 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition-colors"
           >
             Save
           </button>
-          {icsSaved && <span className="text-xs text-green-500 self-center">{icsSaved}</span>}
+          {icsSaved && <span className="text-xs text-emerald-400 self-center">{icsSaved}</span>}
         </div>
         {icsUrl && (
-          <p className="text-xs text-green-600 mt-2">Calendar connected. Run the Briefing Room to generate today's briefs.</p>
+          <p className="text-xs text-emerald-500 mt-3 flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+            Calendar connected. Run the Briefing Room to generate today's briefs.
+          </p>
         )}
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl p-6">
-        <h2 className="text-sm font-semibold text-gray-700 mb-4">Automated Schedule</h2>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-5">Automated Schedule</h2>
         <div className="space-y-4">
           {MODULES.map(({ key, label }) => {
             const s = schedules[key] || { hour: 7, minute: 0, enabled: true };
             return (
-              <div key={key} className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={s.enabled}
-                  onChange={(e) => updateSchedule(key, "enabled", e.target.checked)}
-                  className="rounded"
-                />
-                <span className="text-sm text-gray-700 w-48">{label}</span>
-                <div className="flex items-center gap-1 text-sm">
+              <div key={key} className="flex items-center gap-4">
+                <button
+                  onClick={() => updateSchedule(key, "enabled", !s.enabled)}
+                  className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${s.enabled ? "bg-indigo-600" : "bg-slate-700"}`}
+                >
+                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${s.enabled ? "translate-x-4" : "translate-x-0"}`} />
+                </button>
+                <span className={`text-sm w-44 transition-colors ${s.enabled ? "text-slate-200" : "text-slate-600"}`}>{label}</span>
+                <div className="flex items-center gap-1.5 text-sm ml-auto">
                   <input
                     type="number"
                     min={0}
@@ -106,9 +110,9 @@ export default function Settings() {
                     value={s.hour}
                     onChange={(e) => updateSchedule(key, "hour", Number(e.target.value))}
                     disabled={!s.enabled}
-                    className="w-14 border border-gray-200 rounded px-2 py-1 text-center disabled:opacity-40"
+                    className={`${inputClass} w-14 text-center`}
                   />
-                  <span className="text-gray-400">:</span>
+                  <span className="text-slate-600">:</span>
                   <input
                     type="number"
                     min={0}
@@ -116,18 +120,21 @@ export default function Settings() {
                     value={s.minute.toString().padStart(2, "0")}
                     onChange={(e) => updateSchedule(key, "minute", Number(e.target.value))}
                     disabled={!s.enabled}
-                    className="w-14 border border-gray-200 rounded px-2 py-1 text-center disabled:opacity-40"
+                    className={`${inputClass} w-14 text-center`}
                   />
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="flex items-center gap-3 mt-5">
-          <button onClick={saveSchedules} className="px-4 py-2 text-sm bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors">
+        <div className="flex items-center gap-3 mt-6 pt-5 border-t border-slate-800">
+          <button
+            onClick={saveSchedules}
+            className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition-colors"
+          >
             Save Schedule
           </button>
-          {saved && <span className="text-xs text-green-500">{saved}</span>}
+          {saved && <span className="text-xs text-emerald-400">{saved}</span>}
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { useAuthStore } from "../store/authStore";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: "⊞" },
-  { to: "/comms", label: "Comms Management", icon: "✉" },
+  { to: "/comms", label: "Comms", icon: "✉" },
   { to: "/briefing", label: "Briefing Room", icon: "📋" },
   { to: "/market-scan", label: "Market Scan", icon: "📡" },
   { to: "/goal-setting", label: "Goal Setting", icon: "🎯" },
@@ -16,12 +16,21 @@ export default function Sidebar() {
   const { user, logout } = useAuthStore();
 
   return (
-    <aside className="w-60 min-h-screen bg-white border-r border-gray-200 flex flex-col">
-      <div className="px-5 py-5 border-b border-gray-100">
-        <h1 className="text-base font-semibold text-gray-900">Chief of Staff</h1>
-        {user && <p className="text-xs text-gray-400 mt-0.5 truncate">{user.email}</p>}
+    <aside className="w-56 min-h-screen bg-slate-900 border-r border-slate-800 flex flex-col shrink-0">
+      {/* Logo */}
+      <div className="px-5 py-5 border-b border-slate-800">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+            AI
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white leading-tight">Chief of Staff</p>
+            {user && <p className="text-xs text-slate-500 truncate">{user.email}</p>}
+          </div>
+        </div>
       </div>
 
+      {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5">
         {NAV.map((item) => (
           <NavLink
@@ -29,31 +38,32 @@ export default function Sidebar() {
             to={item.to}
             end={item.to === "/"}
             className={({ isActive }) =>
-              `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
+              `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-150 ${
                 isActive
-                  ? "bg-brand-50 text-brand-700 font-medium"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  ? "bg-indigo-600/20 text-indigo-300 font-medium border border-indigo-500/20"
+                  : "text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent"
               }`
             }
           >
-            <span className="text-base leading-none">{item.icon}</span>
-            {item.label}
+            <span className="text-sm leading-none w-4 text-center shrink-0">{item.icon}</span>
+            <span className="truncate">{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
-      <div className="px-4 py-4 border-t border-gray-100">
+      {/* Footer */}
+      <div className="px-4 py-4 border-t border-slate-800">
         {user && (
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center text-xs font-semibold text-violet-600">
+            <div className="w-7 h-7 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-xs font-semibold text-indigo-300 shrink-0">
               {user.email[0].toUpperCase()}
             </div>
-            <span className="text-xs text-gray-500 truncate">{user.name ?? user.email}</span>
+            <span className="text-xs text-slate-500 truncate">{user.name ?? user.email}</span>
           </div>
         )}
         <button
           onClick={logout}
-          className="w-full text-xs text-gray-400 hover:text-red-500 text-left transition-colors"
+          className="w-full text-xs text-slate-600 hover:text-red-400 text-left transition-colors"
         >
           Sign out
         </button>

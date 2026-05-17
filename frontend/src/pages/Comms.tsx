@@ -3,10 +3,10 @@ import { commsApi } from "../api/client";
 import ModuleCard from "../components/ModuleCard";
 
 const LABEL_COLORS: Record<string, string> = {
-  urgent: "bg-red-100 text-red-700 border-red-200",
-  important: "bg-orange-100 text-orange-700 border-orange-200",
-  respond_this_week: "bg-blue-100 text-blue-700 border-blue-200",
-  ignore: "bg-gray-100 text-gray-500 border-gray-200",
+  urgent: "bg-red-500/10 text-red-400 border-red-500/20",
+  important: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  respond_this_week: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
+  ignore: "bg-slate-700/50 text-slate-500 border-slate-700",
 };
 
 const LABEL_LABELS: Record<string, string> = {
@@ -39,7 +39,7 @@ export default function Comms() {
   }, {});
 
   return (
-    <div className="p-8">
+    <div className="p-8 bg-slate-950 min-h-screen">
       <ModuleCard
         title="Comms Management"
         icon="✉"
@@ -49,33 +49,36 @@ export default function Comms() {
         running={running}
       />
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-6 space-y-6">
         {["urgent", "important", "respond_this_week", "ignore"].map((label) => {
           const group = grouped[label] || [];
           if (!group.length) return null;
           return (
             <div key={label}>
-              <h3 className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border mb-3 ${LABEL_COLORS[label]}`}>
-                {LABEL_LABELS[label]} ({group.length})
-              </h3>
+              <div className="flex items-center gap-2 mb-3">
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${LABEL_COLORS[label]}`}>
+                  {LABEL_LABELS[label]}
+                </span>
+                <span className="text-xs text-slate-600">{group.length}</span>
+              </div>
               <div className="space-y-2">
                 {group.map((email) => (
-                  <div key={email.id} className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+                  <div key={email.id} className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
                     <button
-                      className="w-full px-4 py-3 text-left flex items-start justify-between gap-3 hover:bg-gray-50 transition-colors"
+                      className="w-full px-4 py-3.5 text-left flex items-start justify-between gap-3 hover:bg-slate-800/50 transition-colors"
                       onClick={() => setExpanded(expanded === email.id ? null : email.id)}
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 truncate">{email.subject}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">From: {email.sender}</p>
-                        <p className="text-xs text-gray-400 mt-1 line-clamp-1">{email.summary}</p>
+                        <p className="text-sm font-medium text-slate-100 truncate">{email.subject}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">From: {email.sender}</p>
+                        <p className="text-xs text-slate-600 mt-1 line-clamp-1">{email.summary}</p>
                       </div>
-                      <span className="text-gray-300 text-xs mt-0.5 shrink-0">{expanded === email.id ? "▲" : "▼"}</span>
+                      <span className="text-slate-600 text-xs mt-0.5 shrink-0">{expanded === email.id ? "▲" : "▼"}</span>
                     </button>
                     {expanded === email.id && email.draft_reply && (
-                      <div className="px-4 pb-4 border-t border-gray-100">
-                        <p className="text-xs font-medium text-gray-500 mt-3 mb-2">Drafted reply:</p>
-                        <pre className="text-xs text-gray-700 whitespace-pre-wrap font-sans bg-gray-50 rounded-lg p-3 border border-gray-100">
+                      <div className="px-4 pb-4 border-t border-slate-800">
+                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-3 mb-2">Drafted reply</p>
+                        <pre className="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-800/50 rounded-lg p-3 border border-slate-700 leading-relaxed">
                           {email.draft_reply}
                         </pre>
                       </div>
@@ -88,9 +91,10 @@ export default function Comms() {
         })}
 
         {emails.length === 0 && !running && (
-          <p className="text-sm text-gray-400 text-center py-12">
-            No emails triaged yet. Click "Run Now" to triage your inbox.
-          </p>
+          <div className="text-center py-16">
+            <p className="text-slate-600 text-sm">No emails triaged yet.</p>
+            <p className="text-slate-700 text-xs mt-1">Click "Run Now" to triage your inbox.</p>
+          </div>
         )}
       </div>
     </div>

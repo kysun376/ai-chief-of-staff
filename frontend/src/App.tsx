@@ -17,7 +17,6 @@ import Settings from "./pages/Settings";
 function ProtectedLayout() {
   const { token, setUser, logout } = useAuthStore();
 
-  // Hydrate user profile on first load
   useEffect(() => {
     if (token) {
       api.get("/auth/me").then((r) => setUser(r.data)).catch(() => logout());
@@ -27,9 +26,9 @@ function ProtectedLayout() {
   if (!token) return <Navigate to="/login" replace />;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-slate-950">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto bg-gray-50">
+      <main className="flex-1 overflow-y-auto">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/comms" element={<Comms />} />

@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { actionItemsApi } from "../api/client";
 
 const PRIORITY_COLORS: Record<string, string> = {
-  high: "text-red-500",
+  high: "text-red-400",
   medium: "text-orange-400",
-  low: "text-gray-400",
+  low: "text-slate-500",
 };
 
 export default function ActionItems() {
@@ -12,6 +12,7 @@ export default function ActionItems() {
   const [newTitle, setNewTitle] = useState("");
   const [filter, setFilter] = useState<"open" | "done" | "all">("open");
   const [actionMsg, setActionMsg] = useState("");
+  const [isError, setIsError] = useState(false);
 
   const load = () => actionItemsApi.list(filter).then((r) => setItems(r.data)).catch(() => {});
 
@@ -36,28 +37,34 @@ export default function ActionItems() {
 
   const blockTime = async (id: string) => {
     const result = await actionItemsApi.blockTime(id, 30).catch(() => ({ data: { error: "failed" } }));
-    setActionMsg(result.data.error ? `Error: ${result.data.error}` : `Calendar block created!`);
+    setIsError(!!result.data.error);
+    setActionMsg(result.data.error ? `Error: ${result.data.error}` : "Calendar block created!");
     setTimeout(() => setActionMsg(""), 3000);
     load();
   };
 
   const syncApple = async (id: string) => {
     const result = await actionItemsApi.syncApple(id).catch(() => ({ data: { error: "failed" } }));
-    setActionMsg(result.data.error ? `Error: ${result.data.error}` : `Synced to Apple Reminders!`);
+    setIsError(!!result.data.error);
+    setActionMsg(result.data.error ? `Error: ${result.data.error}` : "Synced to Apple Reminders!");
     setTimeout(() => setActionMsg(""), 3000);
     load();
   };
 
   return (
-    <div className="p-8 max-w-2xl">
+    <div className="p-8 bg-slate-950 min-h-screen max-w-2xl">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-900">Action Items</h1>
-        <div className="flex gap-1">
+        <h1 className="text-xl font-bold text-white">Action Items</h1>
+        <div className="flex gap-1 bg-slate-900 border border-slate-800 rounded-lg p-1">
           {(["open", "done", "all"] as const).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1 text-xs rounded-lg capitalize transition-colors ${filter === f ? "bg-brand-500 text-white" : "text-gray-500 hover:bg-gray-100"}`}
+              className={`px-3 py-1 text-xs rounded-md capitalize transition-colors ${
+                filter === f
+                  ? "bg-indigo-600 text-white"
+                  : "text-slate-500 hover:text-slate-300"
+              }`}
             >
               {f}
             </button>
@@ -72,33 +79,65 @@ export default function ActionItems() {
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addItem()}
-          className="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="flex-1 text-sm bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors"
         />
-        <button onClick={addItem} className="px-4 py-2 text-sm bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors">Add</button>
+        <button
+          onClick={addItem}
+          className="px-4 py-2.5 text-sm bg-indigo-600 text-white rounded-xl hover:bg-indigo-500 transition-colors font-medium"
+        >
+          Add
+        </button>
       </div>
 
       {actionMsg && (
-        <div className="mb-3 px-3 py-2 bg-green-50 text-green-700 text-xs rounded-lg border border-green-100">{actionMsg}</div>
+        <div className={`mb-4 px-3.5 py-2.5 text-xs rounded-xl border ${
+          isError
+            ? "bg-red-500/10 text-red-400 border-red-500/20"
+            : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+        }`}>
+          {actionMsg}
+        </div>
       )}
 
       <div className="space-y-2">
         {items.map((item) => (
-          <div key={item.id} className={`bg-white border border-gray-200 rounded-xl px-4 py-3 ${item.status === "done" ? "opacity-50" : ""}`}>
+          <div
+            key={item.id}
+            className={`bg-slate-900 border border-slate-800 rounded-xl px-4 py-3.5 transition-opacity ${item.status === "done" ? "opacity-40" : ""}`}
+          >
             <div className="flex items-start gap-3">
               <button onClick={() => toggleDone(item)} className="mt-0.5 shrink-0">
-                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${item.status === "done" ? "bg-green-400 border-green-400" : "border-gray-300 hover:border-brand-500"}`}>
+                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${
+                  item.status === "done"
+                    ? "bg-emerald-500 border-emerald-500"
+                    : "border-slate-600 hover:border-indigo-500"
+                }`}>
                   {item.status === "done" && <span className="text-white text-xs leading-none">✓</span>}
                 </div>
               </button>
               <div className="flex-1 min-w-0">
-                <p className={`text-sm text-gray-800 ${item.status === "done" ? "line-through" : ""}`}>{item.title}</p>
-                {item.notes && <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{item.notes}</p>}
-                <div className="flex items-center gap-2 mt-1">
-                  <span className={`text-xs font-medium ${PRIORITY_COLORS[item.priority] || ""}`}>{item.priority}</span>
-                  {item.source_module && <span className="text-xs text-gray-300">via {item.source_module}</span>}
-                  {item.due_date && <span className="text-xs text-gray-400">Due {item.due_date}</span>}
-                  {item.gcal_event_id && <span className="text-xs text-green-400">📅 Blocked</span>}
-                  {item.apple_reminder_id && <span className="text-xs text-blue-400">⏰ In Reminders</span>}
+                <p className={`text-sm text-slate-100 ${item.status === "done" ? "line-through text-slate-500" : ""}`}>
+                  {item.title}
+                </p>
+                {item.notes && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{item.notes}</p>}
+                <div className="flex items-center gap-2.5 mt-1.5 flex-wrap">
+                  {item.priority && (
+                    <span className={`text-xs font-medium capitalize ${PRIORITY_COLORS[item.priority] || "text-slate-500"}`}>
+                      {item.priority}
+                    </span>
+                  )}
+                  {item.source_module && (
+                    <span className="text-xs text-slate-600">via {item.source_module}</span>
+                  )}
+                  {item.due_date && (
+                    <span className="text-xs text-slate-500">Due {item.due_date}</span>
+                  )}
+                  {item.gcal_event_id && (
+                    <span className="text-xs text-emerald-500">📅 Blocked</span>
+                  )}
+                  {item.apple_reminder_id && (
+                    <span className="text-xs text-indigo-400">⏰ In Reminders</span>
+                  )}
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
@@ -106,7 +145,7 @@ export default function ActionItems() {
                   onClick={() => blockTime(item.id)}
                   disabled={!!item.gcal_event_id}
                   title="Block 30 min on calendar"
-                  className="text-xs px-2 py-1 border border-gray-200 rounded-lg text-gray-400 hover:text-brand-600 hover:border-brand-200 disabled:opacity-30 transition-colors"
+                  className="text-xs px-2 py-1.5 border border-slate-700 rounded-lg text-slate-500 hover:text-emerald-400 hover:border-emerald-500/30 disabled:opacity-30 transition-colors"
                 >
                   📅
                 </button>
@@ -114,14 +153,14 @@ export default function ActionItems() {
                   onClick={() => syncApple(item.id)}
                   disabled={!!item.apple_reminder_id}
                   title="Sync to Apple Reminders"
-                  className="text-xs px-2 py-1 border border-gray-200 rounded-lg text-gray-400 hover:text-blue-500 hover:border-blue-200 disabled:opacity-30 transition-colors"
+                  className="text-xs px-2 py-1.5 border border-slate-700 rounded-lg text-slate-500 hover:text-indigo-400 hover:border-indigo-500/30 disabled:opacity-30 transition-colors"
                 >
                   ⏰
                 </button>
                 <button
                   onClick={() => deleteItem(item.id)}
                   title="Delete"
-                  className="text-xs px-2 py-1 border border-gray-200 rounded-lg text-gray-300 hover:text-red-400 hover:border-red-200 transition-colors"
+                  className="text-xs px-2 py-1.5 border border-slate-700 rounded-lg text-slate-600 hover:text-red-400 hover:border-red-500/30 transition-colors"
                 >
                   ✕
                 </button>
@@ -131,7 +170,9 @@ export default function ActionItems() {
         ))}
 
         {items.length === 0 && (
-          <p className="text-sm text-gray-400 text-center py-12">No {filter} action items.</p>
+          <div className="text-center py-16">
+            <p className="text-slate-600 text-sm">No {filter} action items.</p>
+          </div>
         )}
       </div>
     </div>

@@ -32,6 +32,7 @@ def fetch_todays_events_from_ics(ics_url: str, target_date: date | None = None) 
         duration = max(int((end_dt - start_dt).total_seconds() / 60), 0)
 
         attendees = _parse_attendees(event)
+        organizer = _parse_organizer(event)
 
         result.append({
             "id": str(event.get("UID", "")),
@@ -41,6 +42,7 @@ def fetch_todays_events_from_ics(ics_url: str, target_date: date | None = None) 
             "end_dt": end_dt,
             "duration_minutes": duration,
             "attendees": attendees,
+            "organizer": organizer,
             "location": str(event.get("LOCATION", "")),
             "hangout_link": "",
         })
@@ -54,6 +56,15 @@ def _to_datetime(dt) -> datetime:
         return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
     # date only (all-day event)
     return datetime(dt.year, dt.month, dt.day, tzinfo=timezone.utc)
+
+
+def _parse_organizer(event) -> dict | None:
+    raw = event.get("ORGANIZER")
+    if not raw:
+        return None
+    email = str(raw).replace("mailto:", "")
+    cn = raw.params.get("CN", email) if hasattr(raw, "params") else email
+    return {"email": email, "displayName": cn}
 
 
 def _parse_attendees(event) -> list[dict]:

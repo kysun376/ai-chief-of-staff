@@ -77,11 +77,13 @@ def _process_meetings(db: Session, user: User, target_date: date | None = None) 
         last_spoke = []
         email_history = []
 
-        if has_attendees:
-            external = [a for a in attendees if not a["email"].endswith(user.email.split("@")[1])]
+        open_loops = []
 
-            for person in external[:3]:
-                d = generate_dossier(person.get("displayName", ""), person["email"].split("@")[1])
+        if has_attendees:
+            # Research all attendees (internal and external)
+            for person in attendees[:3]:
+                domain = person["email"].split("@")[1]
+                d = generate_dossier(person.get("displayName", ""), domain)
                 dossier.append({**d, "email": person["email"]})
 
             for a in attendees[:3]:
@@ -96,8 +98,19 @@ def _process_meetings(db: Session, user: User, target_date: date | None = None) 
                 if docs:
                     email_history.append({"person": name, "snippet": docs[0][:200]})
 
+            # Open loops: unresolved action items linked to each attendee
+            for a in attendees[:3]:
+                name = a.get("displayName", a.get("email", ""))
+                items = db.query(ActionItem).filter(
+                    ActionItem.user_id == user.id,
+                    ActionItem.status == "open",
+                    ActionItem.title.ilike(f"%{name.split()[0]}%") if name else False,
+                ).limit(3).all()
+                for item in items:
+                    open_loops.append({"person": name, "item": item.title, "notes": item.notes or ""})
+
         time.sleep(20)  # rate limit = 5/min on free tier
-        brief = generate_meeting_brief(user.id, event, dossier, last_spoke, email_history)
+        brief = generate_meeting_brief(user.id, event, dossier, last_spoke, email_history, open_loops=open_loops)
 
         if existing:
             existing.pre_brief = brief

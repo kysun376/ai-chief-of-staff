@@ -45,26 +45,26 @@ export default function PersonalMemory() {
   };
 
   return (
-    <div className="p-8 max-w-2xl">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Personal Memory</h1>
-        <p className="text-sm text-gray-500 mt-1">
+    <div className="p-8 bg-slate-950 min-h-screen max-w-2xl">
+      <div className="mb-8">
+        <h1 className="text-xl font-bold text-white">Personal Memory</h1>
+        <p className="text-sm text-slate-500 mt-1">
           This context is injected into every AI call. The more you fill in, the better the AI knows you.
         </p>
       </div>
 
       {/* Preferences form */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-gray-700">Personal Operating Manual</h2>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Personal Operating Manual</h2>
         {PREF_FIELDS.map(({ key, label, placeholder }) => (
           <div key={key}>
-            <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+            <label className="block text-xs font-medium text-slate-400 mb-1.5">{label}</label>
             <textarea
               rows={2}
               placeholder={placeholder}
               value={prefs[key] || ""}
               onChange={(e) => setPrefs((p) => ({ ...p, [key]: e.target.value }))}
-              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full text-sm bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-3.5 py-2.5 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors"
             />
           </div>
         ))}
@@ -72,29 +72,29 @@ export default function PersonalMemory() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-4 py-2 text-sm font-medium bg-brand-500 text-white rounded-lg hover:bg-brand-600 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 disabled:opacity-50 transition-colors"
           >
             {saving ? "Saving…" : "Save to Memory"}
           </button>
-          {savedMsg && <span className="text-xs text-green-500">{savedMsg}</span>}
+          {savedMsg && <span className="text-xs text-emerald-400">{savedMsg}</span>}
         </div>
       </div>
 
       {/* File upload */}
-      <div className="mt-4 bg-white border border-gray-200 rounded-xl p-6">
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Upload Documents</h2>
-        <p className="text-xs text-gray-400 mb-3">PDF, DOCX, TXT — max 20MB. Your documents are chunked and embedded into your personal memory.</p>
-        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-sm border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-gray-600">
+      <div className="mt-4 bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-3">Upload Documents</h2>
+        <p className="text-xs text-slate-600 mb-4">PDF, DOCX, TXT — max 20MB. Your documents are chunked and embedded into your personal memory.</p>
+        <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 text-sm border border-slate-700 text-slate-400 rounded-lg hover:bg-slate-800 hover:text-slate-200 hover:border-slate-600 transition-colors">
           <span>{uploading ? "Uploading…" : "Choose file"}</span>
           <input type="file" accept=".pdf,.docx,.txt" onChange={handleUpload} className="hidden" disabled={uploading} />
         </label>
 
         {files.length > 0 && (
-          <div className="mt-3 space-y-1">
-            <p className="text-xs text-gray-500 font-medium">Uploaded files:</p>
+          <div className="mt-4 space-y-1.5">
+            <p className="text-xs text-slate-500 font-medium mb-2">Uploaded files</p>
             {files.map((f) => (
-              <div key={f} className="text-xs text-gray-500 flex items-center gap-1.5">
-                <span className="text-gray-300">📄</span> {f}
+              <div key={f} className="text-xs text-slate-400 flex items-center gap-2 px-3 py-2 bg-slate-800/50 border border-slate-800 rounded-lg">
+                <span className="text-slate-600">📄</span> {f}
               </div>
             ))}
           </div>
